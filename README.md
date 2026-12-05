@@ -11,3 +11,5 @@ Small machine-learning service for an ed-tech setting: it classifies the subject
 The dataset is synthetic. It is generated from templates, so the near-perfect subject accuracy only shows the pipeline works. Grade labels are random with a small length effect, so the grade model beats the mean baseline only modestly. Do not read either number as real-world performance.
 
 AI assistance was used while building this project.
+
+Deployed on Vercel (Python serverless API + static frontend).
