@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EduSignal: question subject and grade estimator</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:720px;margin:2rem auto;padding:0 1rem;color:#1b1f24}
+textarea{width:100%;height:90px;padding:.6rem;font-size:1rem;border:1px solid #bbb;border-radius:6px}
+button{margin-top:.6rem;padding:.55rem 1.1rem;font-size:1rem;border:0;border-radius:6px;background:#2457d6;color:#fff;cursor:pointer}
+.bar{background:#e8ecf4;border-radius:4px;margin:.25rem 0;height:22px;position:relative}
+.bar span{display:block;height:100%;background:#2457d6;border-radius:4px}
+.bar b{position:absolute;left:8px;top:2px;font-size:.8rem;color:#fff;mix-blend-mode:difference}
+.note{font-size:.85rem;color:#555}pre{background:#f4f5f7;padding:.6rem;border-radius:6px;overflow:auto;font-size:.8rem}
+</style></head><body>
+<h1>EduSignal</h1>
+<p>A from-scratch Naive Bayes classifier guesses the subject of a kids' practice question. A small least-squares model estimates the grade level.</p>
+<textarea id="q">Meera has 12 pencils and gets 9 more. How many pencils does Meera have now?</textarea><br>
+<button id="go">Analyse</button>
+<div id="out" aria-live="polite"></div>
+<h3>Model metrics (held-out test split)</h3><pre id="m">loading...</pre>
+<p class="note">Training data is synthetic, written from templates for this demo. High accuracy shows the pipeline works, not real-world performance.</p>
+<script>
+async function run(){
+  const text=document.getElementById('q').value;
+  const r=await fetch('/api/predict',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})});
+  const d=await r.json(); const out=document.getElementById('out');
+  if(!r.ok){out.textContent=d.error;return}
+  out.innerHTML='<p><strong>Subject:</strong> '+d.subject+' ('+(d.confidence*100).toFixed(1)+'%) &middot; <strong>Estimated grade:</strong> '+d.estimated_grade+'</p>'+
+   Object.entries(d.probabilities).map(([k,v])=>'<div class="bar"><span style="width:'+(v*100)+'%"></span><b>'+k+' '+(v*100).toFixed(1)+'%</b></div>').join('');
+}
+document.getElementById('go').onclick=run;
+fetch('/api/metrics').then(r=>r.json()).then(m=>document.getElementById('m').textContent=JSON.stringify(m,null,2));
+run();
+</script></body></html>
