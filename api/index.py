@@ -30,9 +30,10 @@ class handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         u = urlparse(self.path)
-        if u.path.endswith("/metrics"):
+        qs = parse_qs(u.query)
+        if u.path.endswith("/metrics") or "metrics" in qs:
             return self._send(200, METRICS)
-        q = parse_qs(u.query).get("text", [""])[0]
+        q = qs.get("text", [""])[0]
         res = analyse(q)
         if res is None:
             return self._send(200, {"status": "ok", "usage": "GET /api/predict?text=..."})
