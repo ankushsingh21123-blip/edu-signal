@@ -1,3 +1,6 @@
 {
-  "rewrites": [{ "source": "/api/(.*)", "destination": "/api/index" }]
+  "rewrites": [
+    { "source": "/api/metrics", "destination": "/api/index?metrics=1" },
+    { "source": "/api/(.*)", "destination": "/api/index" }
+  ]
 }
