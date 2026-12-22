@@ -13,3 +13,8 @@ The dataset is synthetic. It is generated from templates, so the near-perfect su
 AI assistance was used while building this project.
 
 Deployed on Vercel (Python serverless API + static frontend).
+
+## Try it
+[Open the practice dashboard](https://edu-signal-ten.vercel.app/). Try “What is the capital city of Japan?” The demo predicts the subject and grade, without answering the question. Use sample questions without personal information.
+
+Run `python -m unittest discover -s tests` from the project root to check model behaviour, invalid requests, HTTP predictions, and parity between the two static entry points. With Playwright and Google Chrome available, `python tests/browser.py` also exercises the local dashboard at three widths, including an edit while a prediction is pending and a keyboard retry after a simulated outage.

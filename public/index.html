@@ -3,7 +3,7 @@
 <title>EduSignal: question subject and grade estimator</title>
 <style>
 body{font-family:system-ui,sans-serif;max-width:720px;margin:2rem auto;padding:0 1rem;color:#1b1f24}
-textarea{width:100%;height:90px;padding:.6rem;font-size:1rem;border:1px solid #bbb;border-radius:6px}
+textarea{box-sizing:border-box;width:100%;resize:vertical;height:90px;padding:.6rem;font-size:1rem;border:1px solid #bbb;border-radius:6px}
 button{margin-top:.6rem;padding:.55rem 1.1rem;font-size:1rem;border:0;border-radius:6px;background:#2457d6;color:#fff;cursor:pointer}
 .bar{background:#e8ecf4;border-radius:4px;margin:.25rem 0;height:22px;position:relative}
 .bar span{display:block;height:100%;background:#2457d6;border-radius:4px}
@@ -12,21 +12,66 @@ button{margin-top:.6rem;padding:.55rem 1.1rem;font-size:1rem;border:0;border-rad
 </style></head><body>
 <h1>EduSignal</h1>
 <p>A from-scratch Naive Bayes classifier guesses the subject of a kids' practice question. A small least-squares model estimates the grade level.</p>
-<textarea id="q">Meera has 12 pencils and gets 9 more. How many pencils does Meera have now?</textarea><br>
+<label for="q">Practice question (up to 500 characters)</label>
+<textarea id="q" maxlength="500">Meera has 12 pencils and gets 9 more. How many pencils does Meera have now?</textarea><br>
 <button id="go">Analyse</button>
 <div id="out" aria-live="polite"></div>
 <h3>Model metrics (held-out test split)</h3><pre id="m">loading...</pre>
 <p class="note">Training data is synthetic, written from templates for this demo. High accuracy shows the pipeline works, not real-world performance.</p>
 <script>
-async function run(){
-  const text=document.getElementById('q').value;
-  const r=await fetch('/api/predict',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})});
-  const d=await r.json(); const out=document.getElementById('out');
-  if(!r.ok){out.textContent=d.error;return}
-  out.innerHTML='<p><strong>Subject:</strong> '+d.subject+' ('+(d.confidence*100).toFixed(1)+'%) &middot; <strong>Estimated grade:</strong> '+d.estimated_grade+'</p>'+
-   Object.entries(d.probabilities).map(([k,v])=>'<div class="bar"><span style="width:'+(v*100)+'%"></span><b>'+k+' '+(v*100).toFixed(1)+'%</b></div>').join('');
+const question = document.getElementById('q');
+const button = document.getElementById('go');
+const out = document.getElementById('out');
+let revision = 0;
+question.addEventListener('input', () => {
+  revision++;
+  out.textContent = '';
+});
+async function run() {
+  if (button.disabled) return;
+  const text = question.value.trim();
+  if (!text) {
+    out.textContent = 'Enter a question to analyse.';
+    question.focus();
+    return;
+  }
+  const submitted = revision;
+  button.disabled = true;
+  out.textContent = 'Analysing…';
+  try {
+    const response = await fetch('/api/predict', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({text})
+    });
+    if (!response.ok) throw new Error('Prediction failed');
+    const result = await response.json();
+    if (revision !== submitted) return;
+    const summary = document.createElement('p');
+    summary.textContent = 'Subject: ' + result.subject + ' (' +
+      (result.confidence * 100).toFixed(1) + '%) · Estimated grade: ' + result.estimated_grade;
+    out.replaceChildren(summary);
+    for (const [subject, probability] of Object.entries(result.probabilities)) {
+      const bar = document.createElement('div');
+      bar.className = 'bar';
+      const fill = document.createElement('span');
+      fill.style.width = (probability * 100) + '%';
+      const label = document.createElement('b');
+      label.textContent = subject + ' ' + (probability * 100).toFixed(1) + '%';
+      bar.append(fill, label);
+      out.append(bar);
+    }
+  } catch {
+    if (revision === submitted) out.textContent = 'Analysis unavailable. Please try again.';
+  } finally {
+    button.disabled = false;
+  }
 }
-document.getElementById('go').onclick=run;
-fetch('/api/metrics').then(r=>r.json()).then(m=>document.getElementById('m').textContent=JSON.stringify(m,null,2));
+button.onclick = run;
+const metrics = document.getElementById('m');
+fetch('/api/metrics').then(response => {
+  if (!response.ok) throw new Error('Metrics unavailable');
+  return response.json();
+}).then(data => { metrics.textContent = JSON.stringify(data, null, 2); })
+  .catch(() => { metrics.textContent = 'Metrics unavailable.'; });
 run();
 </script></body></html>

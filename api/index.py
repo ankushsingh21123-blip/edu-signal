@@ -45,7 +45,9 @@ class handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(n) or b"{}")
         except ValueError:
             return self._send(400, {"error": "invalid json"})
-        res = analyse(body.get("text", ""))
+        if not isinstance(body, dict) or not isinstance(body.get("text"), str):
+            return self._send(400, {"error": "text must be a string"})
+        res = analyse(body["text"])
         if res is None:
             return self._send(400, {"error": "text required"})
         self._send(200, res)
